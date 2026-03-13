@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>インプット・クリップ（仮）</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #27ae60;
+            --bg-color: #f4f7f6;
+            --panel-bg: #ffffff;
+            --text-color: #333333;
+            --border-color: #e0e6ed;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            scroll-behavior: smooth;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: #ffffff;
+            padding: 15px 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            letter-spacing: 1px;
+        }
+
+        .container {
+            display: flex;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 15px;
+            gap: 20px;
+        }
+
+        /* 左側：目次エリア */
+        .sidebar {
+            width: 35%;
+            background: var(--panel-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            padding: 10px 0;
+            height: fit-content;
+        }
+
+        .sidebar-title {
+            padding: 10px 20px;
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .toc-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .toc-item {
+            position: relative;
+            padding: 12px 20px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        .toc-item:last-child {
+            border-bottom: none;
+        }
+
+        .toc-item:hover, .toc-item.active {
+            background-color: #eaf2f8;
+            color: var(--secondary-color);
+            border-left: 4px solid var(--secondary-color);
+            padding-left: 16px;
+        }
+
+        .item-number {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            text-align: center;
+            line-height: 20px;
+            font-size: 0.75rem;
+            margin-right: 8px;
+            vertical-align: top;
+            margin-top: 2px;
+        }
+
+        .item-text {
+            display: inline-block;
+            width: calc(100% - 35px);
+        }
+
+        /* ツールチップ（要約簡易表示） */
+        .tooltip {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            left: 105%;
+            top: 0;
+            width: 320px;
+            background: rgba(44, 62, 80, 0.95);
+            color: #fff;
+            padding: 15px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .tooltip::before {
+            content: "";
+            position: absolute;
+            top: 15px;
+            right: 100%;
+            border-width: 8px;
+            border-style: solid;
+            border-color: transparent rgba(44, 62, 80, 0.95) transparent transparent;
+        }
+
+        .toc-item:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* 右側：コンテンツエリア */
+        .main-content {
+            width: 65%;
+            background: var(--panel-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            padding: 30px;
+            min-height: 500px;
+            box-sizing: border-box;
+        }
+
+        .default-msg {
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 100px;
+            font-size: 1rem;
+        }
+
+        .content-panel {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .content-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .content-title {
+            color: var(--primary-color);
+            font-size: 1.3rem;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .section {
+            margin-bottom: 25px;
+        }
+
+        .section-heading {
+            font-size: 0.95rem;
+            color: var(--secondary-color);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .section-heading::before {
+            content: "■";
+            margin-right: 8px;
+            font-size: 0.8rem;
+        }
+
+        .section p {
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .url-list a {
+            display: block;
+            color: #2980b9;
+            text-decoration: none;
+            margin-bottom: 5px;
+            word-break: break-all;
+            font-size: 0.9rem;
+        }
+
+        .url-list a:hover {
+            text-decoration: underline;
+        }
+
+        .feature-box {
+            background-color: #f8f9fa;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .talk-box {
+            background-color: #f0fbf4;
+            border-left: 5px solid var(--accent-color);
+            padding: 20px;
+            border-radius: 0 4px 4px 0;
+            font-style: normal;
+            position: relative;
+            font-size: 0.95rem;
+        }
+        
+        .talk-box::before {
+            content: "🗣️";
+            position: absolute;
+            top: -15px;
+            left: -15px;
+            font-size: 1.3rem;
+            background: #fff;
+            border-radius: 50%;
+            padding: 2px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .back-to-top {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 12px;
+            background-color: #ecf0f1;
+            color: var(--primary-color);
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        
+        .back-to-top:hover {
+            background-color: #bdc3c7;
+        }
+
+        /* レスポンシブ対応（スマートフォン向け） */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                margin: 10px auto;
+            }
+            
+            .sidebar {
+                width: 100%;
+                max-height: 40vh; /* スマホでは目次をスクロール領域にする */
+                overflow-y: auto;
+            }
+
+            .main-content {
+                width: 100%;
+                padding: 20px;
+                min-height: auto;
+            }
+
+            .tooltip {
+                display: none !important; /* スマホではホバーツールチップを無効化 */
+            }
+
+            .content-title {
+                font-size: 1.15rem;
+            }
+
+            .talk-box {
+                padding: 15px;
+            }
+
+            .back-to-top {
+                display: block; /* スマホ閲覧時のみ上部へ戻るボタンを表示 */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>インプット・クリップ（仮）</h1>
+    </header>
+
+    <div class="container">
+        <nav class="sidebar" id="sidebar">
+            <h2 class="sidebar-title">ニュース一覧 (全23件)</h2>
+            <ul class="toc-list" id="toc-list">
+                </ul>
+        </nav>
+
+        <main class="main-content" id="main-content">
+            <div id="default-msg" class="default-msg">
+                左の目次から項目にマウスオーバーで要約を確認し、<br>クリックして詳細を表示してください。<br>（スマートフォンの場合はタップして詳細を展開）
+            </div>
+            <div id="content-container">
+                </div>
+        </main>
+    </div>
+
+    <script>
+        // データの定義
+        const newsData = [
+            {
+                id: 1,
+                title: `人材不足対策：「辞めない環境」作りが最強の事業継続（BCP）対策`,
+                urls: [`https://www.joint-kaigo.com/articles/43727/`],
+                summary: `介護事業所の倒産や廃止が過去最多のペースで推移している現状が報告されています。特に人材不足による「サービス提供体制の維持困難」が引き金となるケースが多く、今いる職員の業務負担を軽減し離職を防ぐことが経営上の最重要課題となっています。`,
+                feature: `モバイル端末用アプリ「Care Palette」を活用したベッドサイドでの記録入力と、職員間のリアルタイムな情報共有機能。`,
+                talk: `事業所の倒産・廃止が過去最多となっているニュースはご覧になりましたか。その最大の原因は人材不足です。新たに人を採用するのが困難な今、いらっしゃる職員様が辞めない環境を作ることが最高の経営戦略です。弊社のCare Paletteを導入すれば、ステーションに戻ってからの記録業務がなくなり、残業時間を劇的に減らせます。`
+            },
+            {
+                id: 2,
+                title: `事務負担軽減：提供票のペーパーレス化で月末月初の残業をゼロに`,
+                urls: [`https://www.joint-kaigo.com/articles/43741/`],
+                summary: `ケアプランデータ連携システムの普及に向けた実証結果や現場の声が取り上げられています。紙やFAXでのやり取りによる転記ミスや確認作業の膨大さが指摘され、国保連のシステムを通じたデータ化のメリットが強調されています。`,
+                feature: `「ほのぼのNEXT」における、国保連のケアプランデータ連携システムへの標準対応（CSV出力および取込機能）。`,
+                talk: `ケアプランデータ連携システムの導入はお済みでしょうか。毎月の提供票のFAX送信や、受け取った側の手作業でのシステム入力は非常に時間がかかりますよね。ほのぼのNEXTなら国保連のシステムに完全対応しているため、受け取ったデータをそのまま取り込むことができ、月末月初の転記ミスや残業をゼロに近づけることができます。`
+            },
+            {
+                id: 3,
+                title: `他職種連携：ケアマネジャーとのやり取りを完全データ化し、転記ミスを防ぐ`,
+                urls: [`https://www.joint-kaigo.com/articles/43769/`],
+                summary: `居宅介護支援事業所からサービス事業所へのケアプラン連携において、未だに紙ベースの事業所が残っていることによる業務の非効率さが課題となっています。双方の事業所が対応システムを導入することの必要性が議論されています。`,
+                feature: `他社システムを利用している事業所ともスムーズにデータ連携を行うための、標準フォーマットによるファイル出力・取込機能。`,
+                talk: `連携先の事業所様との書類のやり取りで、まだ紙やFAXを使われていませんか。国が推進する連携システムですが、双方のシステムが対応して初めて真価を発揮します。弊社のシステムは標準規格での連携に完全対応しているため、ケアマネ様とのやり取りが完全にペーパーレス化され、書類整理の手間がなくなります。`
+            },
+            {
+                id: 4,
+                title: `外国人材定着：言葉の壁を取り払う「多言語＆音声入力」で即戦力化`,
+                urls: [`https://www.yomiuri.co.jp/local/kyushu/news/20260204-GYS1T00011/2/`],
+                summary: `地方都市における、外国人材の受け入れと新制度（育成就労制度）への期待と不安についての報道です。地方では特に人手不足が深刻であり、外国人材に長く定着してもらうための地域や施設側のサポート体制が問われています。`,
+                feature: `「Care Palette」の多言語オプションによる、英語、中国語、ベトナム語、ミャンマー語などへのUI（画面表示）翻訳機能。`,
+                talk: `育成就労制度を見据え、外国人材を受け入れる施設様が増えていますね。ただ、せっかく採用しても「記録が書けない」という言葉の壁でつまずいてしまうケースが多いと伺います。弊社のアプリには多言語翻訳機能があり、母国語のメニューで操作が可能です。言葉の壁を取り除くことで、外国人スタッフの定着率を劇的に高めることができます。`
+            },
+            {
+                id: 5,
+                title: `訪問介護の収益改善：スマホ活用による「直行直帰」で稼働率と利益を最大化`,
+                urls: [`https://www.nikkei.com/article/DGXZQOCC0324P0T00C26A2000000/`],
+                summary: `訪問介護事業所の経営悪化が深刻化しており、基本報酬の引き下げやヘルパーの移動にかかるコスト増が経営を圧迫している実態が報じられています。稼働率の向上と直行直帰によるコスト削減が急務となっています。`,
+                feature: `スマートフォンを利用した訪問予定の確認、実績入力、およびGPSを活用した直行直帰支援機能。`,
+                talk: `訪問介護の経営環境が非常に厳しくなっているという記事ですが、ヘルパーさんの移動時間や事務所での事務作業時間は本当に大きなロスですよね。弊社のモバイル対応システムを使えば、お手持ちのスマホで実績を入力してそのまま直行直帰が可能です。無駄な移動を省き、1日あたりの訪問件数を増やすことで収益力アップに直結します。`
+            },
+            {
+                id: 6,
+                title: `人材流出防止：「転籍」時代に選ばれ続けるための、働きやすいICT環境づくり`,
+                urls: [`https://www.joint-kaigo.com/articles/43810/`],
+                summary: `育成就労制度の本格施行に向け、外国人材の「転籍」ルールへの懸念が取り上げられています。一定期間後に他の施設へ移れるようになるため、事業所側には「選ばれ続ける施設」になるための働きやすい環境づくりが求められます。`,
+                feature: `音声入力システム「Voice fun」を活用した、キーボード入力不要の記録業務サポート。`,
+                talk: `外国人スタッフが別の施設へ転職できる育成就労制度が始まります。彼らに長く定着してもらうには「ここの施設は働きやすい」と感じてもらうICT環境が必須です。日本語のタイピングが苦手でも、Voice funの音声入力を使えば初日から簡単に記録が作れます。こうしたシステムの有無が、人材流出を防ぐ鍵になります。`
+            },
+            {
+                id: 7,
+                title: `LIFE運用改善：データ提出の「その先」へ。二重入力をなくしケアの質向上に集中`,
+                urls: [`https://www.joint-kaigo.com/articles/43801/`],
+                summary: `LIFE（科学的介護情報システム）へのデータ提出が義務化レベルで進む中、厚労省から返却されるフィードバック票を実際のケアプラン見直しにどう活用するかの好事例や課題が示されています。`,
+                feature: `「ほのぼのNEXT」のLIFE連携機能による、日々の記録からの提出用データ自動抽出機能。`,
+                talk: `LIFEへのデータ提出作業はスムーズに進んでいますか。国が今求めているのは、提出することではなくフィードバックデータを現場に活かすことです。ほのぼのNEXTを使えば、日々の記録から必要なデータを自動で吸い上げるため、LIFE用の特別な入力作業は不要です。浮いた時間で、本来のケアの見直しに専念していただけます。`
+            },
+            {
+                id: 8,
+                title: `カスハラ対策：職員を守る「証拠の記録とリアルタイム共有」で組織的対応を`,
+                urls: [`https://www.nikkei.com/article/DGXZQOUC03AW60T00C26A2000000/`],
+                summary: `利用者や家族からの過剰なクレーム、いわゆるカスタマーハラスメント（カスハラ）から職員を守るため、企業に対策を義務付ける法整備の動向です。介護現場でも事案の正確な記録と組織的な対応体制の構築が必須となります。`,
+                feature: `ケース記録や申し送り機能を通じた、事故事例・クレームのリアルタイム共有とフラグ管理機能。`,
+                talk: `カスハラ対策の義務化が進んでいますが、現場で起きたトラブルの正確な記録と共有はできていますか。万が一の際、施設として職員様を守るためには、いつ・誰が・何を言われたかという客観的なデータが必要です。弊社のシステムで日々の記録の中にしっかり残し、管理者様へ即座に共有される仕組みを作ることが最強の防具になります。`
+            },
+            {
+                id: 9,
+                title: `特養の運営危機回避：見守りセンサー連動で、少ない夜勤人数でも安全なケア体制を`,
+                urls: [`https://mainichi.jp/articles/20260205/k00/00m/040/180000c`],
+                summary: `特別養護老人ホームにおいて、人員不足を理由にショートステイの受け入れを停止したり、一部のフロアを閉鎖したりするなど、事業縮小を余儀なくされる施設が相次いでいるという社会問題の報道です。`,
+                feature: `「ほのぼのIoTクラウド」による見守りセンサー等との連携で、夜間巡回などの業務負担を削減する機能。`,
+                talk: `特養でのフロア閉鎖のニュースは衝撃的でしたね。少ない人数で安全なケアを維持するには、テクノロジーの力が不可欠です。弊社のシステムは見守りセンサーやナースコールと記録が自動で連動します。これにより、夜間の巡回業務や記録の時間を大幅に削減し、限られた職員様でも安全に運営できる体制を作れます。`
+            },
+            {
+                id: 10,
+                title: `採用競争力強化：他業界に負けない「記録が簡単で残業のない施設」のブランディング`,
+                urls: [`https://www.nikkei.com/article/DGXZQOUA0482K0U6A200C2000000/`],
+                summary: `外国人労働者の受け入れ拡大に伴い、日本国内の労働市場での外国人材の確保競争が激化しているという経済ニュースです。介護業界以外との人材獲得競争に勝つための戦略が求められています。`,
+                feature: `直感的な操作が可能なスマートフォンアプリによる、ITリテラシーや日本語能力に依存しない記録システム。`,
+                talk: `他業界との外国人材の奪い合いが激しくなっています。介護業界を選んでもらうためには、「記録業務が簡単で残業がない」というアピールポイントが非常に有効です。弊社のCare Paletteはスマートフォンのような直感的な操作ができるため、日本語の読み書きに不安がある方でもその日からすぐに使いこなせます。`
+            },
+            {
+                id: 11,
+                title: `中小事業所のDX：大手企業が実践する「圧倒的な業務効率化」をクラウドで手軽に導入`,
+                urls: [`https://www.saint-care.com/`],
+                summary: `訪問介護等を手掛ける大手事業者の動向や、ICT活用による大規模な業務効率化、DX推進の取り組み事例が紹介されています。中小規模の事業所にとっても、大手に対抗するためのICT化が急務です。`,
+                feature: `事業所の規模に関わらず導入できる、クラウド基盤を利用したスケーラブルな介護保険請求・記録一元化システム。`,
+                talk: `大手事業者様はICT化による徹底的な業務効率化を進めています。中小の事業所様が生き残るためにも、システム投資は避けて通れません。ほのぼのシリーズは大手様から小規模事業所様まで幅広く対応しており、大手が実践しているようなペーパーレス化や直行直帰の仕組みを、手軽に導入していただける環境が整っています。`
+            },
+            {
+                id: 12,
+                title: `訪問スケジュールの最適化：急な変更もスマホで即反映。電話連絡と移動の無駄をカット`,
+                urls: [`https://x.gd/W5DV7`],
+                summary: `訪問介護事業所における、ヘルパーの移動時間削減やスケジュール管理の最適化に関する記事です。非効率なルートや手作業でのシフト作成が経営を圧迫している点が指摘されています。`,
+                feature: `訪問スケジュールの自動作成補助機能と、スマートフォンでのリアルタイムな実績確認・変更機能。`,
+                talk: `ヘルパーさんの毎日のスケジュール管理や急な変更連絡、本当に大変ですよね。弊社のシステムをお使いいただければ、スマートフォン上で本日の訪問ルートやケア内容がいつでも確認できます。急なキャンセルがあってもすぐに画面上で変更が反映されるため、事務所への電話確認の手間が省け、移動時間のロスを最小限に抑えられます。`
+            },
+            {
+                id: 13,
+                title: `LIFE入力負担ゼロへ：日々の記録から必須データを自動抽出。無駄な二重入力を撲滅`,
+                urls: [`https://www.joint-kaigo.com/articles/43974/`],
+                summary: `科学的介護推進体制加算の算定に向けたLIFEデータの収集において、現場の入力負担が依然として大きいことが課題とされています。入力の重複をいかに排除するかがシステムの評価基準になっています。`,
+                feature: `アセスメントや日常のケア記録を入力するだけで、自動的にLIFEの必須項目へデータがマッピングされる機能。`,
+                talk: `LIFEのための二重入力、まだ現場でやっていませんか。同じ利用者の情報を別の画面に打ち直すのは本当に無駄な作業です。ほのぼのNEXTなら、普段のアセスメントや記録を作成する過程で、裏側でLIFE用のデータが自動的に生成されます。ボタン一つで抽出できるので、現場の負担は劇的に下がります。`
+            },
+            {
+                id: 14,
+                title: `処遇改善加算の返還リスク防止：複雑な配分ルールも自動計算で監査に強い給与管理を`,
+                urls: [`https://www.nikkei.com/article/DGXZQOUD063TO0W6A100C2000000/`],
+                summary: `新しく一本化された「介護職員等処遇改善加算」の配分ルールや、要件を満たさなかった場合の返還リスクについての解説です。複雑な計算を手作業で行うことの危険性が警鐘を鳴らされています。`,
+                feature: `最新の法改正に即座に対応する柔軟な給与計算シミュレーションおよび、処遇改善加算の配分額自動計算機能。`,
+                talk: `処遇改善加算のルールが新しくなり、職種間の配分計算が非常に複雑になりました。万が一計算ミスで配分不足になれば、全額返還という大きな経営リスクになります。法改正への対応スピードに絶対の自信を持っています。手計算のエクセル管理から卒業し、正確に自動計算される弊社のシステムにお任せください。`
+            },
+            {
+                id: 15,
+                title: `システム乗り換え推進：最新のデータ標準に「追加費用なし」で対応し続けるクラウドの強み`,
+                urls: [`https://www.joint-kaigo.com/articles/44071/`],
+                summary: `ケアプランデータ連携システムを導入する際の、介護ソフトベンダー側の対応状況や補助金の活用についての記事です。標準フォーマットに対応していない古いソフトからの乗り換え需要が高まっています。`,
+                feature: `最新のケアプランデータ標準仕様に常に無償バージョンアップで対応し続けるクラウド体制。`,
+                talk: `今お使いのソフトは、ケアプランデータ連携システムの最新仕様に対応していますでしょうか。もし手作業での変換が必要だったり、対応に高額なオプション費用がかかったりするようであれば、乗り換えのタイミングです。ほのぼのNEXTなら、法改正やデータ仕様の変更にも自動でアップデート対応するため、常に追加費用なしで最新の環境が使えます。`
+            },
+            {
+                id: 16,
+                title: `LIFEデータの品質向上：入力漏れや不整合を事前アラートで防ぎ、確実な加算算定を`,
+                urls: [`https://www.joint-kaigo.com/articles/44130/`],
+                summary: `LIFEへのデータ提出が各種加算の必須要件としてより強く位置付けられる中、データの質（正確性や欠損値の少なさ）が今後の評価対象になる可能性について触れられています。`,
+                feature: `記録時の必須項目チェック機能や、LIFE提出データの漏れ・不整合を事前にお知らせするアラート機能。`,
+                talk: `これからのLIFEは提出するだけでなく、データの正確さが求められるようになります。項目に抜け漏れがあったまま提出してしまうと、エラー対応で余計な時間がかかりますよね。弊社のシステムには、LIFE提出前にデータの抜け漏れや矛盾を自動でチェックする機能がついているため、提出時の差し戻しリスクをゼロにできます。`
+            },
+            {
+                id: 17,
+                title: `生産性向上加算（上位）の獲得：多様なセンサーと記録ソフトの「一元連携」で要件をクリア`,
+                urls: [`https://www.joint-kaigo.com/articles/44165/`],
+                summary: `生産性向上推進体制加算の算定において、見守り機器や介護ソフトなどのテクノロジーを複数組み合わせて導入することで、要件が緩和されたり上位区分が算定できたりする詳細な条件の解説です。`,
+                feature: `主要な見守りセンサーメーカーの機器と幅広くAPI連携し、一元的なプラットフォームとして機能する「ほのぼのIoTクラウド」。`,
+                talk: `生産性向上推進体制加算の上位区分を狙うなら、センサーと記録ソフトの連携が必須条件になります。弊社のほのぼのIoTクラウドは、様々なメーカーの見守りセンサーやナースコールと連携できるプラットフォームです。センサーが検知した離床アラートなどがそのままシステムに記録されるため、加算要件を簡単にクリアできます。`
+            },
+            {
+                id: 18,
+                title: `人間関係トラブルの防止：「言った言わない」をなくす電子申し送りで、職員のストレスを軽減`,
+                urls: [`https://www.joint-kaigo.com/articles/43900/`],
+                summary: `介護職員の離職理由の多くが「人間関係」や「業務の多さによる疲弊」であることを挙げ、ICTを活用した業務負担の軽減が、結果的に職員のメンタルヘルスケアや定着率向上に繋がるという分析です。`,
+                feature: `手書きノートや口頭での申し送りを廃止し、タブレット上で「誰がいつ確認したか」を可視化する電子申し送り機能。`,
+                talk: `職員様の離職理由で意外と多いのが、「言った言わない」の伝達漏れによる人間関係のトラブルです。弊社のシステムで申し送りを電子化すれば、誰が確実に読んだかが可視化され、情報共有のストレスがなくなります。業務の負担だけでなく、こうした精神的なストレスを減らすことが、定着率向上に大きく貢献します。`
+            },
+            {
+                id: 19,
+                title: `夜勤配置緩和の実現：不要なアラートを制御し、本当に必要な時だけ通知する賢いセンサー連携`,
+                urls: [`https://www.joint-kaigo.com/articles/44218/`],
+                summary: `認知症グループホームや特養において、見守りセンサー等のテクノロジーを規定数導入することで、夜勤職員の配置基準を緩和できる特例の活用状況と、導入による実質的な効果の検証に関する記事です。`,
+                feature: `夜間帯の利用者の睡眠状態やバイタルデータを一括モニターし、異常時にのみ的確に通知を上げるダッシュボード機能。`,
+                talk: `夜勤の配置緩和特例をご検討でしょうか。ただセンサーを入れるだけでは、アラートが鳴りすぎて逆に現場が疲弊してしまいます。弊社のシステムは、複数のセンサー情報を一つの画面で集中管理でき、本当に必要な時だけ通知が来るよう設定できます。これにより、夜間の見回り回数を安全に減らし、夜勤スタッフの負担を確実に取り除けます。`
+            },
+            {
+                id: 20,
+                title: `訪問スタッフの満足度向上：セキュアなスマホ入力による直行直帰で、プライベートな時間を創出`,
+                urls: [`https://www.joint-kaigo.com/articles/44276/`],
+                summary: `訪問介護や訪問看護において、スマートフォンを活用した直行直帰の推進が、事業所の経費削減とスタッフのワークライフバランス向上に直結しているという現場のルポルタージュです。`,
+                feature: `セキュアな通信環境を利用し、個人のスマートフォンからでも安全に社内システムへアクセスして記録・閲覧ができるアプリ。`,
+                talk: `訪問スタッフの方々から「記録のためだけに事務所に戻るのが辛い」という声は上がっていませんか。弊社のモバイルアプリを使えば、セキュアな環境で現場から直接記録が入力でき、そのまま直行直帰が可能です。スタッフのプライベートな時間が増え、働きやすさが飛躍的に向上するため、新たな採用活動における強力なアピールポイントにもなります。`
+            },
+            {
+                id: 21,
+                title: `介護・障害福祉の一元管理：煩雑な請求業務とスケジュール管理を一つのシステムに統合`,
+                urls: [`https://www.joint-kaigo.com/articles/44257/`],
+                summary: `介護サービスと障害福祉サービスを併設している法人において、それぞれの制度改定や請求業務が煩雑化しており、両方のサービスを統合的に管理できるシステムのニーズが高まっているという動向です。`,
+                feature: `同一法人内で介護保険と障害福祉サービスの利用者情報、スケジュール、請求データを一元管理できる統合データベース機能。`,
+                talk: `介護と障害福祉、両方のサービスを運営されていて、請求ソフトが別々になっていませんか。制度が違うため管理が大変だと思いますが、ほのぼのシリーズなら介護と障害のシステムを一元管理できます。利用者の基本情報やスケジュールが連動するため、入力の手間が半減し、請求業務も一つのシステムで完結できるようになります。`
+            },
+            {
+                id: 22,
+                title: `ケアマネジャーの業務改革：過去履歴とチェック入力からの「AI自動文章作成」で書類業務を半減`,
+                urls: [`https://www.joint-kaigo.com/articles/44414/`],
+                summary: `ケアマネジャーの事務負担の重さが社会課題となっており、アセスメントやケアプラン作成、モニタリングにおけるペーパーレス化とAI等を活用した文章作成補助が強く求められているというニュースです。`,
+                feature: `過去の履歴参照機能と、チェック式のアセスメント入力からケアプランの文案を自動生成・引用する補助機能。`,
+                talk: `ケアマネ様の書類作成業務、膨大な量ですよね。特にアセスメントやモニタリングの文章作成に時間がかかっていると思います。ほのぼのNEXTなら、過去の履歴からの引用や、チェック項目から自動で文章のベースを作成する補助機能が充実しています。書類作成の時間を削り、ご利用者様と向き合う本来の時間を増やしませんか。`
+            },
+            {
+                id: 23,
+                title: `真のBCP（業務継続計画）対策：水害や機器故障から利用者データを守り抜くクラウドインフラ`,
+                urls: [`https://www.joint-kaigo.com/articles/44461/`],
+                summary: `介護事業所に義務化されたBCP（業務継続計画）において、自然災害発生時に施設内のサーバーや紙の記録が水没・破損した際、クラウドシステムによるデータ保全が事業再開の明暗を分けるという啓発記事です。`,
+                feature: `堅牢なデータセンターでのバックアップと、端末を問わずどこからでもセキュアにアクセスできる「クラウド版」のインフラ提供。`,
+                talk: `BCPの策定は完了されたかと思いますが、もし施設が水害に遭い、パソコンや紙のファイルが使えなくなったら業務は止まってしまいますよね。弊社のクラウド版であれば、データは安全なデータセンターで守られています。万が一パソコンが壊れても、別の端末でログインすればすぐに業務を再開できる。これこそが真の事業継続計画になります。`
+            }
+        ];
+
+        try {
+            const tocList = document.getElementById('toc-list');
+            const contentContainer = document.getElementById('content-container');
+            const defaultMsg = document.getElementById('default-msg');
+
+            // データの展開
+            newsData.forEach(item => {
+                // 目次の生成
+                const li = document.createElement('li');
+                li.className = 'toc-item';
+                
+                li.innerHTML = `
+                    <span class="item-number">${item.id}</span>
+                    <span class="item-text">${item.title}</span>
+                    <div class="tooltip">${item.summary}</div>
+                `;
+                tocList.appendChild(li);
+
+                // 詳細コンテンツの生成
+                const panel = document.createElement('div');
+                panel.className = 'content-panel';
+                panel.id = `panel-${item.id}`;
+                
+                const urlsHtml = item.urls.map(url => {
+                    return `<a href="${url}" target="_blank">${url}</a>`;
+                }).join('');
+
+                panel.innerHTML = `
+                    <h2 class="content-title"><span style="color:var(--secondary-color);">No.${item.id}</span><br>${item.title}</h2>
+                    
+                    <div class="section">
+                        <div class="section-heading">関連ニュースURL</div>
+                        <div class="url-list">
+                            ${urlsHtml}
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-heading">ニュース要約</div>
+                        <p>${item.summary}</p>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-heading">実装機能</div>
+                        <div class="feature-box">${item.feature}</div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-heading">営業トーク例</div>
+                        <div class="talk-box">${item.talk}</div>
+                    </div>
+                `;
+
+                // スマホ用：目次に戻るボタン
+                const backBtn = document.createElement('div');
+                backBtn.className = 'back-to-top';
+                backBtn.innerText = '↑ 目次に戻る';
+                backBtn.onclick = () => {
+                    document.getElementById('sidebar').scrollIntoView({ behavior: 'smooth' });
+                };
+                panel.appendChild(backBtn);
+
+                contentContainer.appendChild(panel);
+
+                // クリックイベントの設定
+                li.addEventListener('click', () => {
+                    // 全ての目次のアクティブ状態を解除
+                    document.querySelectorAll('.toc-item').forEach(el => el.classList.remove('active'));
+                    // 全てのパネルを非表示
+                    document.querySelectorAll('.content-panel').forEach(el => el.classList.remove('active'));
+                    
+                    // 選択した項目をアクティブに
+                    li.classList.add('active');
+                    panel.classList.add('active');
+                    defaultMsg.style.display = 'none';
+
+                    // スマホ画面幅(768px以下)の場合、選択した詳細パネルまでスクロール
+                    if (window.innerWidth <= 768) {
+                        document.getElementById('main-content').scrollIntoView({ behavior: 'smooth' });
+                    }
+                });
+            });
+        } catch (error) {
+            console.error("スクリプトの実行中にエラーが発生しました: ", error);
+        }
+    </script>
+</body>
+</html>
